@@ -84,17 +84,17 @@ export default function RulesPage() {
           <div key={i} style={{ position:"absolute", left:0, right:0, height:1, background:"rgba(255,255,255,0.12)", top: 20 + i*18 }} />
         ))}
         <div style={{ maxWidth:640, margin:"0 auto", position:"relative" }}>
-          <div style={{ color:"#F3F0EB", fontSize:12, letterSpacing:"6px", fontFamily:"var(--font-body)", marginBottom:16, textTransform:"uppercase" }}>
+          <div style={{ color:"#F5E6D0", fontSize:12, letterSpacing:"6px", fontFamily:"var(--font-body)", marginBottom:16, textTransform:"uppercase" }}>
             GET TOGETHER
           </div>
-          <h1 style={{ fontSize:"clamp(36px,8vw,64px)", fontWeight:600, color:"#F3F0EB", lineHeight:1.1, margin:"0 0 16px" }}>
+          <h1 style={{ fontSize:"clamp(36px,8vw,64px)", fontWeight:600, color:"#F5E6D0", lineHeight:1.1, margin:"0 0 16px" }}>
             Cookout Rules
           </h1>
-          <p style={{ color:"#F3F0EB", fontSize:16, lineHeight:1.8, fontStyle:"italic", margin:"0 0 24px" }}>
+          <p style={{ color:"#F5E6D0", fontSize:16, lineHeight:1.8, fontStyle:"italic", margin:"0 0 24px" }}>
             Unwritten. Understood. Non-negotiable.<br />
             Passed down through every backyard, every reunion, every block party.
           </p>
-          <p style={{ color:"#F3F0EB", fontSize:13, fontFamily:"var(--font-body)", letterSpacing:"1.2px" }}>
+          <p style={{ color:"#F5E6D0", fontSize:13, fontFamily:"var(--font-body)", letterSpacing:"1.2px" }}>
             12 RULES - MEMORIZE THEM
           </p>
         </div>
@@ -152,7 +152,7 @@ export default function RulesPage() {
         </div>
 
         {/* CTA */}
-        <div style={{ textAlign:"center", padding:"48px 24px", background:"rgba(220,40,64,0.06)", border:"1px solid rgba(220,40,64,0.15)", borderRadius:16 }}>
+        <div style={{ textAlign:"center", padding:"48px 24px", background:"rgba(200,75,49,0.06)", border:"1px solid rgba(200,75,49,0.15)", borderRadius:16 }}>
           <h2 style={{ fontSize:26, fontWeight:600, color:T.text, margin:"0 0 12px" }}>
             Ready to Plan Yours?
           </h2>

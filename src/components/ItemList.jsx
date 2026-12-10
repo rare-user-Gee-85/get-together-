@@ -9,7 +9,7 @@ export default function ItemList({ items, guests, hosts, category, onToggleBroug
   if (!items.length) return (
     <div style={{ textAlign:"center", padding:"52px 24px", border:"2px dashed rgba(255,255,255,0.14)", borderRadius:12 }}>
       <div style={{ fontSize:36, marginBottom:12, color:"rgba(255,255,255,0.2)", fontWeight:"bold" }}>{symbol}</div>
-      <p style={{ fontFamily:"var(--font-body)", fontSize:12, letterSpacing:"1.2px", color:"#B3ACA3" }}>NO {category.toUpperCase()} ITEMS YET</p>
+      <p style={{ fontFamily:"var(--font-body)", fontSize:12, letterSpacing:"1.2px", color:"#C2B197" }}>NO {category.toUpperCase()} ITEMS YET</p>
     </div>
   );
 

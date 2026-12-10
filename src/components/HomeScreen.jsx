@@ -67,7 +67,7 @@ export default function HomeScreen({ onStart, onRules }) {
           Assign the food. Invite your people. Keep the whole cookout running smooth.
         </p>
         <div aria-hidden="true" style={{ height: 3, background: T.accent, marginBottom: 32 }} />
-        <button onClick={onStart} style={{ background: T.accent, color: "#fff", border: "none", borderRadius: 12, padding: "20px 0", width: "100%", maxWidth: 420, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, cursor: "pointer", letterSpacing: "1px", textTransform: "uppercase" }}>
+        <button onClick={onStart} style={{ background: T.accent, color: "#F5E6D0", border: "none", borderRadius: 12, padding: "20px 0", width: "100%", maxWidth: 420, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, cursor: "pointer", letterSpacing: "1px", textTransform: "uppercase" }}>
           Start planning
         </button>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>

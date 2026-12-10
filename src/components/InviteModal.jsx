@@ -34,6 +34,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
     let msg = `Hey${guestName ? " " + guestName : ""}!\n\n`;
     msg += `You're invited to ${event.name || "the cookout"}!\n`;
     if (event.theme) msg += `Vibe: ${event.theme}\n`;
+    if (event.holiday) msg += `Holiday: ${event.holiday}\n`;
     msg += `Date: ${formatDate(event.date)}\n`;
     if (event.location) msg += `Location: ${event.location}\n`;
     if (event.address) msg += `Address: ${event.address}\n`;

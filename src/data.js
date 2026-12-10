@@ -57,8 +57,28 @@ export const VIBES = [
   "Block Party","Sunday Cookout","Summer Sendoff","Birthday Cookout","Homecoming"
 ];
 
+export const LOCATIONS = [
+  "Backyard","Front Yard","Driveway","Park","Park Pavilion","Community Center",
+  "Church","Rec Center","Clubhouse","Lake or Campground","Someone's Home"
+];
+
+export const HOLIDAYS = [
+  { group: "January", items: ["New Year's Day","Martin Luther King Jr. Day"] },
+  { group: "February", items: ["Super Bowl Sunday","Lunar New Year","Valentine's Day","Presidents' Day","Mardi Gras"] },
+  { group: "March", items: ["St. Patrick's Day","Holi","Nowruz","Ramadan Iftar","Eid al-Fitr","Passover"] },
+  { group: "April", items: ["Easter Sunday","Earth Day"] },
+  { group: "May", items: ["Cinco de Mayo","Mother's Day","Memorial Day","Eid al-Adha"] },
+  { group: "June", items: ["Juneteenth","Father's Day"] },
+  { group: "July", items: ["Canada Day","Independence Day (Fourth of July)","Bastille Day"] },
+  { group: "September", items: ["Labor Day","Grandparents' Day","Rosh Hashanah","Yom Kippur","Chuseok"] },
+  { group: "October", items: ["Indigenous Peoples' Day","Oktoberfest","Halloween","Diwali"] },
+  { group: "November", items: ["Veterans Day","D\u00eda de los Muertos","Thanksgiving","Friendsgiving"] },
+  { group: "December", items: ["Hanukkah","Winter Solstice","Christmas Eve","Christmas Day","Boxing Day","Kwanzaa","New Year's Eve"] },
+  { group: "Other", items: ["Other holiday"] },
+];
+
 export const CAT_COLORS = {
-  Meat: "#DC2840", Sides: "#D4813A", Desserts: "#C25B9E",
+  Meat: "#C84B31", Sides: "#D4813A", Desserts: "#C25B9E",
   Bread: "#B8860B", Condiments: "#7A9E3A", Drinks: "#3A7DC9",
   Supplies: "#5A7A6A", Games: "#2E9E6B", Music: "#A47BFF",
   Activities: "#C9A23A", Setup: "#5A8A9F", Cleanup: "#C2AC5A", Ice: "#3A8AB0",
@@ -80,7 +100,7 @@ export const buildRSVPLink = (eventData, guestId) => {
 };
 
 export const CAT_COLORS_LIGHT = {
-  Meat: "#DC2840", Sides: "#F5A623", Desserts: "#5FA8BF",
+  Meat: "#C84B31", Sides: "#F5A623", Desserts: "#5FA8BF",
   Bread: "#C98B52", Condiments: "#8DB653", Drinks: "#2A9D8F",
   Supplies: "#9B8AD1", Games: "#2A9D8F", Music: "#A47BFF",
   Activities: "#C9A23A", Setup: "#6BA6CC", Cleanup: "#C2AC5A", Ice: "#3A8AB0",
