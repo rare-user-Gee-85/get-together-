@@ -1,53 +1,121 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import HomeScreen from './components/HomeScreen';
 import SetupScreen from './components/SetupScreen';
 import Dashboard from './components/Dashboard';
 import RSVPView from './components/RSVPView';
+import JoinView from './components/JoinView';
 import RulesPage from './components/RulesPage';
+import { createEvent, updateEvent, getEventManage } from './cloud';
 
 const STORAGE_KEY = 'get-together-event';
+
+const saveLocal = (data) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, screen: 'dashboard' })); } catch (e) {}
+};
+
+// What goes to the cloud: the plan, without local-only fields.
+const cloudPayload = ({ event, hosts, guests, items }) => ({ event, hosts, guests, items });
 
 export default function App() {
   const [screen, setScreen] = useState('home');
   const [cookoutData, setCookoutData] = useState(null);
+  const [rsvps, setRsvps] = useState([]);
+  const [syncState, setSyncState] = useState('local'); // local | saving | saved | offline
+  const saveTimer = useRef(null);
+
+  const refreshFromCloud = async (code, token, { replacePlan } = {}) => {
+    try {
+      const res = await getEventManage(code, token);
+      if (!res) return null;
+      setRsvps(res.rsvps || []);
+      if (replacePlan) {
+        const data = { ...res.data, cloud: { code, token } };
+        setCookoutData(data);
+        saveLocal(data);
+      }
+      setSyncState('saved');
+      return res;
+    } catch (e) { setSyncState('offline'); return null; }
+  };
 
   useEffect(() => {
-    // Check URL for special routes first
     const params = new URLSearchParams(window.location.search);
-    const rsvpId = params.get('rsvp');
     const page = params.get('page');
-
     if (page === 'rules') { setScreen('rules'); return; }
-    if (rsvpId) { setScreen('rsvp'); return; }
+    if (params.get('rsvp')) { setScreen('rsvp'); return; }   // older invite links
+    if (params.get('e')) { setScreen('join'); return; }
 
-    // Load saved data
+    // Host's private manage link: open this event on this device.
+    const manage = params.get('manage');
+    if (manage && manage.includes('.')) {
+      const [code, token] = manage.split('.');
+      window.history.replaceState(null, '', '/');
+      refreshFromCloud(code, token, { replacePlan: true }).then(res => {
+        if (res) setScreen('dashboard');
+      });
+      return;
+    }
+
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.event && parsed?.screen === 'dashboard') {
-          setCookoutData(parsed);
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved?.event && saved?.screen === 'dashboard') {
+        if (!saved.cloud) { setCookoutData(saved); setScreen('dashboard'); return; }
+        // Load the latest from the cloud first so an old copy on this phone never overwrites it.
+        refreshFromCloud(saved.cloud.code, saved.cloud.token, { replacePlan: true }).then(res => {
+          if (!res) setCookoutData(saved);
           setScreen('dashboard');
-        }
+        });
       }
     } catch (e) {}
   }, []);
 
-  const handleSetupComplete = ({ event, hosts, guests }) => {
-    const data = { event, hosts, guests, screen: 'dashboard' };
+  // Pick up new RSVPs when the host comes back to the app.
+  useEffect(() => {
+    const cloud = cookoutData?.cloud;
+    if (screen !== 'dashboard' || !cloud) return;
+    const onFocus = () => refreshFromCloud(cloud.code, cloud.token);
+    window.addEventListener('focus', onFocus);
+    const t = setInterval(onFocus, 30000);
+    return () => { window.removeEventListener('focus', onFocus); clearInterval(t); };
+  }, [screen, cookoutData?.cloud?.code]);
+
+  const handleSetupComplete = async ({ event, hosts, guests }) => {
+    let data = { event, hosts, guests, items: [] };
     setCookoutData(data);
     setScreen('dashboard');
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    saveLocal(data);
+    try {
+      setSyncState('saving');
+      const cloud = await createEvent(cloudPayload(data));
+      data = { ...data, cloud };
+      setCookoutData(data);
+      saveLocal(data);
+      setSyncState('saved');
+    } catch (e) { setSyncState('offline'); }
   };
 
-  const handleDataChange = (updatedData) => {
-    setCookoutData(updatedData);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...updatedData, screen: 'dashboard' })); } catch (e) {}
+  const handleDataChange = (updated) => {
+    setCookoutData(prev => {
+      const data = { ...prev, ...updated };
+      saveLocal(data);
+      if (data.cloud) {
+        clearTimeout(saveTimer.current);
+        setSyncState('saving');
+        saveTimer.current = setTimeout(() => {
+          updateEvent(data.cloud.code, data.cloud.token, cloudPayload(data))
+            .then(ok => setSyncState(ok ? 'saved' : 'offline'))
+            .catch(() => setSyncState('offline'));
+        }, 800);
+      }
+      return data;
+    });
   };
 
   const handleReset = () => {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     setCookoutData(null);
+    setRsvps([]);
+    setSyncState('local');
     setScreen('home');
   };
 
@@ -57,15 +125,21 @@ export default function App() {
 
   if (screen === 'rules') return <RulesPage />;
   if (screen === 'rsvp') return <RSVPView />;
+  if (screen === 'join') return <JoinView />;
   if (screen === 'home') return <HomeScreen onStart={() => setScreen('setup')} onRules={() => setScreen('rules')} />;
   if (screen === 'setup') return <SetupScreen onComplete={handleSetupComplete} onBack={() => setScreen('home')} />;
   if (screen === 'dashboard' && cookoutData) return (
     <>
       {skipNav}
       <Dashboard
+        key={cookoutData.cloud?.code || 'local'}
         event={cookoutData.event}
         initialHosts={cookoutData.hosts || []}
         initialGuests={cookoutData.guests || []}
+        initialItems={cookoutData.items || []}
+        cloud={cookoutData.cloud}
+        rsvps={rsvps}
+        syncState={syncState}
         onDataChange={handleDataChange}
         onReset={handleReset}
       />

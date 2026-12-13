@@ -18,10 +18,13 @@ const Stripes = () => (
   </div>
 );
 
-export default function Dashboard({ event, initialGuests, initialHosts, onDataChange, onReset }) {
+const RSVP_LABEL = { going: "Going", maybe: "Maybe", no: "Can't make it" };
+const RSVP_COLOR = { going: "#2E9E6B", maybe: "#D4A23A", no: "#C2B197" };
+
+export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, onDataChange, onReset }) {
   const [guests, setGuests] = useState(initialGuests?.filter(g => !g.isHost) || []);
   const hosts = initialHosts || [];
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(initialItems || []);
   const [newGuest, setNewGuest] = useState("");
   const [activeTab, setActiveTab] = useState("Meat");
   const [showAddFood, setShowAddFood] = useState(false);
@@ -52,6 +55,31 @@ export default function Dashboard({ event, initialGuests, initialHosts, onDataCh
   }, [items.length, guests.length]);
 
   const allPeople = [...hosts, ...guests];
+  const rsvpFor = (id) => rsvps.find(r => r.guestId === id);
+  const goingCount = rsvps.filter(r => r.status === "going").length;
+  // People who replied from the group link but aren't on the guest list yet.
+  const extraReplies = rsvps.filter(r => !allPeople.some(p => p.id === r.guestId));
+  const addFromReply = (r) => setGuests(prev => [...prev, { id: r.guestId, name: r.name, isHost: false }]);
+  const RsvpTag = ({ id }) => {
+    const r = rsvpFor(id);
+    if (!cloud) return null;
+    return (
+      <span style={{ fontSize:12, fontWeight:700, fontFamily:"var(--font-body)", color: r ? RSVP_COLOR[r.status] : T.textMuted, marginLeft:8 }}>
+        {r ? RSVP_LABEL[r.status] : "No reply yet"}
+      </span>
+    );
+  };
+  const ExtraReplies = () => extraReplies.length === 0 ? null : (
+    <div style={{ marginTop:12 }}>
+      <div style={{ ...S.label, marginBottom:6 }}>Replied from the group link</div>
+      {extraReplies.map(r => (
+        <div key={r.guestId} style={{ background:T.surface, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"8px 12px", marginBottom:4, display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
+          <div style={{ fontSize:14, color:T.text }}>{r.name}<span style={{ fontSize:12, fontWeight:700, color:RSVP_COLOR[r.status], marginLeft:8 }}>{RSVP_LABEL[r.status]}</span></div>
+          <button onClick={() => addFromReply(r)} style={{ ...S.ghostBtn, padding:"6px 10px", fontSize:12 }}>Add to list</button>
+        </div>
+      ))}
+    </div>
+  );
   const broughtCount = items.filter(i => i.brought).length;
   const assignedCount = items.filter(i => i.assignedTo).length;
   const progress = items.length > 0 ? Math.round((broughtCount / items.length) * 100) : 0;
@@ -149,7 +177,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
   // SHARED MODALS
   const Modals = () => (<>
     {showAddFood && <AddFoodModal onAddMany={addManyItems} onClose={() => setShowAddFood(false)} />}
-    {showInvite && <InviteModal event={event} guests={allPeople} items={items} hosts={hosts} pdfDataURL={getPDFDataURL()} onClose={() => setShowInvite(false)} />}
+    {showInvite && <InviteModal event={event} guests={allPeople} items={items} hosts={hosts} cloud={cloud} pdfDataURL={getPDFDataURL()} onClose={() => setShowInvite(false)} />}
     {showResetConfirm && (
       <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16 }} onClick={() => setShowResetConfirm(false)}>
         <div role="alertdialog" aria-label="Confirm reset" style={{ background:T.bg, border:"1px solid rgba(255,255,255,0.2)", borderRadius:16, padding:32, maxWidth:340, width:"100%", textAlign:"center" }} onClick={e => e.stopPropagation()}>
@@ -177,7 +205,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
           {guests.map(g => (
             <div key={g.id} style={{ background:T.surface, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"10px 14px", marginBottom:6, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
               <div>
-                <div style={{ fontSize:15, color:T.text }}>{g.name}</div>
+                <div style={{ fontSize:15, color:T.text }}>{g.name}<RsvpTag id={g.id} /></div>
                 <div style={{ fontSize:12, color:T.textMuted, fontFamily:"var(--font-body)", marginTop:2 }}>{items.filter(i=>i.assignedTo===g.id).length} items</div>
               </div>
               <button onClick={() => removeGuest(g.id)} aria-label={`Remove ${g.name}`} style={{ background:"none", border:"none", color:"#C2B197", cursor:"pointer", fontSize:22, padding:0 }}>&times;</button>
@@ -188,6 +216,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
               onChange={e => setNewGuest(e.target.value)} onKeyDown={e => e.key==="Enter" && addGuest()} />
             <button onClick={addGuest} aria-label="Add guest" style={{ ...S.btn, padding:"12px 16px" }}>+</button>
           </div>
+          <ExtraReplies />
           <button onClick={() => setShowGuestPanel(false)} style={{ ...S.ghostBtn, width:"100%", marginTop:12 }}>Done</button>
         </div>
       </div>
@@ -218,7 +247,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
       {!compact && items.length > 0 && (
         <div style={{ position:"relative", marginTop:10 }}>
           <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
-            {[{l:"GUESTS",v:allPeople.length},{l:"ITEMS",v:items.length},{l:"CLAIMED",v:assignedCount},{l:"NEEDED",v:items.length-assignedCount}].map(s => (
+            {[{l:"GUESTS",v:allPeople.length},...(cloud?[{l:"GOING",v:goingCount}]:[]),{l:"ITEMS",v:items.length},{l:"CLAIMED",v:assignedCount},{l:"NEEDED",v:items.length-assignedCount}].map(s => (
               <div key={s.l} style={{ textAlign:"center" }}>
                 <div style={{ fontSize:18, fontWeight:"bold", color:"#F5E6D0" }}>{s.v}</div>
                 <div style={{ fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)", letterSpacing:"1px" }}>{s.l}</div>
@@ -228,7 +257,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
           <div style={{ height:3, background:"rgba(255,255,255,0.28)", borderRadius:2 }}>
             <div style={{ height:"100%", width:`${progress}%`, background:"rgba(255,255,255,0.6)", borderRadius:2, transition:"width 0.5s" }} />
           </div>
-          {savedFlash && <div style={{ position:"absolute", right:0, top:-18, fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)" }}>SAVED</div>}
+          {(savedFlash || syncState === "offline") && <div style={{ position:"absolute", right:0, top:-18, fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)" }}>{syncState === "offline" ? "SAVED ON THIS PHONE ONLY" : cloud ? "SAVED TO CLOUD" : "SAVED"}</div>}
         </div>
       )}
     </header>
@@ -356,7 +385,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
             {guests.map(g => (
               <div key={g.id} style={{ background:T.bg, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"8px 12px", marginBottom:4, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
                 <div>
-                  <div style={{ fontSize:14, color:T.text }}>{g.name}</div>
+                  <div style={{ fontSize:14, color:T.text }}>{g.name}<RsvpTag id={g.id} /></div>
                   <div style={{ fontSize:12, color:T.textMuted, fontFamily:"var(--font-body)", marginTop:2 }}>{items.filter(i=>i.assignedTo===g.id).length} items</div>
                 </div>
                 <button onClick={() => removeGuest(g.id)} aria-label={`Remove ${g.name}`} style={{ background:"none", border:"none", color:"#C2B197", cursor:"pointer", fontSize:18, padding:0 }}>&times;</button>
@@ -367,6 +396,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
                 value={newGuest} onChange={e => setNewGuest(e.target.value)} onKeyDown={e => e.key==="Enter" && addGuest()} />
               <button onClick={addGuest} style={{ ...S.btn, padding:"8px 12px", background:activeCatColor }}>+</button>
             </div>
+            <ExtraReplies />
           </div>
 
           {/* Quick add for non-food */}
