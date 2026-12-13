@@ -18,10 +18,13 @@ const Stripes = () => (
   </div>
 );
 
-export default function Dashboard({ event, initialGuests, initialHosts, onDataChange, onReset }) {
+const RSVP_LABEL = { going: "Going", maybe: "Maybe", no: "Can't make it" };
+const RSVP_COLOR = { going: "#2E9E6B", maybe: "#D4A23A", no: "#C2B197" };
+
+export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, onDataChange, onReset }) {
   const [guests, setGuests] = useState(initialGuests?.filter(g => !g.isHost) || []);
   const hosts = initialHosts || [];
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(initialItems || []);
   const [newGuest, setNewGuest] = useState("");
   const [activeTab, setActiveTab] = useState("Meat");
   const [showAddFood, setShowAddFood] = useState(false);
@@ -52,6 +55,31 @@ export default function Dashboard({ event, initialGuests, initialHosts, onDataCh
   }, [items.length, guests.length]);
 
   const allPeople = [...hosts, ...guests];
+  const rsvpFor = (id) => rsvps.find(r => r.guestId === id);
+  const goingCount = rsvps.filter(r => r.status === "going").length;
+  // People who replied from the group link but aren't on the guest list yet.
+  const extraReplies = rsvps.filter(r => !allPeople.some(p => p.id === r.guestId));
+  const addFromReply = (r) => setGuests(prev => [...prev, { id: r.guestId, name: r.name, isHost: false }]);
+  const RsvpTag = ({ id }) => {
+    const r = rsvpFor(id);
+    if (!cloud) return null;
+    return (
+      <span style={{ fontSize:12, fontWeight:700, fontFamily:"var(--font-body)", color: r ? RSVP_COLOR[r.status] : T.textMuted, marginLeft:8 }}>
+        {r ? RSVP_LABEL[r.status] : "No reply yet"}
+      </span>
+    );
+  };
+  const ExtraReplies = () => extraReplies.length === 0 ? null : (
+    <div style={{ marginTop:12 }}>
+      <div style={{ ...S.label, marginBottom:6 }}>Replied from the group link</div>
+      {extraReplies.map(r => (
+        <div key={r.guestId} style={{ background:T.surface, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"8px 12px", marginBottom:4, display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
+          <div style={{ fontSize:14, color:T.text }}>{r.name}<span style={{ fontSize:12, fontWeight:700, color:RSVP_COLOR[r.status], marginLeft:8 }}>{RSVP_LABEL[r.status]}</span></div>
+          <button onClick={() => addFromReply(r)} style={{ ...S.ghostBtn, padding:"6px 10px", fontSize:12 }}>Add to list</button>
+        </div>
+      ))}
+    </div>
+  );
   const broughtCount = items.filter(i => i.brought).length;
   const assignedCount = items.filter(i => i.assignedTo).length;
   const progress = items.length > 0 ? Math.round((broughtCount / items.length) * 100) : 0;
@@ -95,24 +123,27 @@ export default function Dashboard({ event, initialGuests, initialHosts, onDataCh
   const buildPDFHTML = () => {
     const getGuest = (id) => allPeople.find(g => g.id === id);
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${event.name}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:Georgia,serif;background:#F5E6D0;color:#1a0800;padding:40px;max-width:800px;margin:0 auto;}
-.header{background:#C84B31;padding:32px;position:relative;overflow:hidden;margin-bottom:28px;}
-.stripes{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 15px,rgba(255,255,255,0.08) 15px,rgba(255,255,255,0.08) 16px);}
-.header h1{color:#F5E6D0;font-size:32px;font-weight:normal;position:relative;}
-.header .meta{color:rgba(255,255,255,0.7);font-family:monospace;font-size:11px;letter-spacing:3px;margin-top:6px;position:relative;}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,0.2);border-radius:8px;overflow:hidden;margin-bottom:24px;}
-.stat{background:#fff;padding:14px;text-align:center;}.stat-num{font-size:24px;color:#C84B31;font-weight:bold;}.stat-label{font-family:monospace;font-size:9px;letter-spacing:2px;color:#aaa;text-transform:uppercase;}
-.cat-header{display:flex;align-items:center;gap:10px;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid currentColor;}
-.cat-symbol{font-size:20px;font-weight:bold;}.cat-name{font-family:monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;}
-.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);}
-.check{width:20px;height:20px;border:2px solid rgba(255,255,255,0.2);border-radius:4px;flex-shrink:0;}
-.item-name{flex:1;font-size:14px;}.item-tag{font-family:monospace;font-size:10px;padding:3px 8px;border-radius:10px;color:#fff;}
-.footer{margin-top:32px;text-align:center;font-family:monospace;font-size:10px;letter-spacing:3px;color:#bbb;border-top:1px solid rgba(255,255,255,0.2);padding-top:14px;}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}body{font-family:Jost,Helvetica,Arial,sans-serif;background:#FBF6EE;color:#0C0C0C;padding:40px;max-width:800px;margin:0 auto;font-weight:500;}
+.header{background:#0C0C0C;padding:30px 32px;margin-bottom:28px;border-radius:6px;}
+.header h1{color:#F5E6D0;font-size:40px;font-weight:900;line-height:1.05;letter-spacing:-0.5px;}
+.header .kicker{color:#C84B31;font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.header .rule{height:2px;background:#C84B31;width:64px;margin:14px 0;}
+.header .meta{color:#E6D5BC;font-size:14px;font-weight:500;line-height:1.6;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px;}
+.stat{border:2px solid #0C0C0C;border-radius:999px;padding:10px;text-align:center;}.stat-num{font-size:22px;color:#C84B31;font-weight:800;}.stat-label{font-size:11px;font-weight:700;letter-spacing:2px;color:#444;text-transform:uppercase;}
+.cat-header{display:flex;align-items:center;gap:10px;margin:24px 0 6px;padding-bottom:6px;border-bottom:2px solid currentColor;}
+.cat-symbol{font-size:18px;font-weight:900;}.cat-name{font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase;}
+.item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #E3D8C6;break-inside:avoid;}
+.check{width:20px;height:20px;border:2px solid #0C0C0C;border-radius:4px;flex-shrink:0;}
+.item-name{flex:1;font-size:15px;}.item-tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff;}
+.footer{margin-top:32px;text-align:center;font-size:11px;font-weight:600;letter-spacing:3px;color:#777;border-top:1px solid #E3D8C6;padding-top:14px;text-transform:uppercase;}
+@media print{body{padding:0;background:#fff;}}
 </style></head><body>
-<div class="header"><div class="stripes"></div><div class="meta">GET TOGETHER - COOKOUT COMMAND STATION</div><h1>${event.name}</h1><div class="meta">${[event.date?formatDate(event.date):"",formatTime(event),event.location?`Location: ${event.location}`:"",event.address?`Address: ${event.address}`:""].filter(Boolean).join("  -  ")}</div></div>
+<div class="header"><div class="kicker">${["Get Together",event.theme,event.holiday].filter(Boolean).join(" · ")}</div><h1>${event.name}</h1><div class="rule"></div><div class="meta">${[event.date?formatDate(event.date):"",formatTime(event)].filter(Boolean).join(" · ")}</div><div class="meta">${[event.location,event.address].filter(Boolean).join(" · ")}</div></div>
 <div class="stats"><div class="stat"><div class="stat-num">${allPeople.length}</div><div class="stat-label">Guests</div></div><div class="stat"><div class="stat-num">${items.length}</div><div class="stat-label">Items</div></div><div class="stat"><div class="stat-num">${assignedCount}</div><div class="stat-label">Assigned</div></div><div class="stat"><div class="stat-num">${progress}%</div><div class="stat-label">Ready</div></div></div>
 ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)return "";const color=CAT_COLORS_LIGHT[cat]||"#C84B31";const sym=CAT_SYMBOLS[cat]||"O";return `<div class="cat-header" style="color:${color}"><span class="cat-symbol">${sym}</span><span class="cat-name">${cat}</span></div>${ci.map(item=>{const g=item.assignedTo?getGuest(item.assignedTo):null;return `<div class="item"><div class="check"></div><div class="item-name">${item.name}</div>${g?`<span class="item-tag" style="background:${color}">${g.name}</span>`:""}</div>`;}).join("")}`;}).join("")}
-<div class="footer">MADE WITH GET TOGETHER - COOKOUT COMMAND STATION - RARE UX DESIGN</div>
+<div class="footer">Made with Get Together · gettogether.rare-user.com · RARE User</div>
 </body></html>`;
   };
 
@@ -146,7 +177,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
   // SHARED MODALS
   const Modals = () => (<>
     {showAddFood && <AddFoodModal onAddMany={addManyItems} onClose={() => setShowAddFood(false)} />}
-    {showInvite && <InviteModal event={event} guests={allPeople} items={items} hosts={hosts} pdfDataURL={getPDFDataURL()} onClose={() => setShowInvite(false)} />}
+    {showInvite && <InviteModal event={event} guests={allPeople} items={items} hosts={hosts} cloud={cloud} pdfDataURL={getPDFDataURL()} onClose={() => setShowInvite(false)} />}
     {showResetConfirm && (
       <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16 }} onClick={() => setShowResetConfirm(false)}>
         <div role="alertdialog" aria-label="Confirm reset" style={{ background:T.bg, border:"1px solid rgba(255,255,255,0.2)", borderRadius:16, padding:32, maxWidth:340, width:"100%", textAlign:"center" }} onClick={e => e.stopPropagation()}>
@@ -174,7 +205,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
           {guests.map(g => (
             <div key={g.id} style={{ background:T.surface, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"10px 14px", marginBottom:6, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
               <div>
-                <div style={{ fontSize:15, color:T.text }}>{g.name}</div>
+                <div style={{ fontSize:15, color:T.text }}>{g.name}<RsvpTag id={g.id} /></div>
                 <div style={{ fontSize:12, color:T.textMuted, fontFamily:"var(--font-body)", marginTop:2 }}>{items.filter(i=>i.assignedTo===g.id).length} items</div>
               </div>
               <button onClick={() => removeGuest(g.id)} aria-label={`Remove ${g.name}`} style={{ background:"none", border:"none", color:"#C2B197", cursor:"pointer", fontSize:22, padding:0 }}>&times;</button>
@@ -185,6 +216,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
               onChange={e => setNewGuest(e.target.value)} onKeyDown={e => e.key==="Enter" && addGuest()} />
             <button onClick={addGuest} aria-label="Add guest" style={{ ...S.btn, padding:"12px 16px" }}>+</button>
           </div>
+          <ExtraReplies />
           <button onClick={() => setShowGuestPanel(false)} style={{ ...S.ghostBtn, width:"100%", marginTop:12 }}>Done</button>
         </div>
       </div>
@@ -215,7 +247,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
       {!compact && items.length > 0 && (
         <div style={{ position:"relative", marginTop:10 }}>
           <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
-            {[{l:"GUESTS",v:allPeople.length},{l:"ITEMS",v:items.length},{l:"CLAIMED",v:assignedCount},{l:"NEEDED",v:items.length-assignedCount}].map(s => (
+            {[{l:"GUESTS",v:allPeople.length},...(cloud?[{l:"GOING",v:goingCount}]:[]),{l:"ITEMS",v:items.length},{l:"CLAIMED",v:assignedCount},{l:"NEEDED",v:items.length-assignedCount}].map(s => (
               <div key={s.l} style={{ textAlign:"center" }}>
                 <div style={{ fontSize:18, fontWeight:"bold", color:"#F5E6D0" }}>{s.v}</div>
                 <div style={{ fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)", letterSpacing:"1px" }}>{s.l}</div>
@@ -225,7 +257,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
           <div style={{ height:3, background:"rgba(255,255,255,0.28)", borderRadius:2 }}>
             <div style={{ height:"100%", width:`${progress}%`, background:"rgba(255,255,255,0.6)", borderRadius:2, transition:"width 0.5s" }} />
           </div>
-          {savedFlash && <div style={{ position:"absolute", right:0, top:-18, fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)" }}>SAVED</div>}
+          {(savedFlash || syncState === "offline") && <div style={{ position:"absolute", right:0, top:-18, fontSize:12, color:"#F5E6D0", fontFamily:"var(--font-body)" }}>{syncState === "offline" ? "SAVED ON THIS PHONE ONLY" : cloud ? "SAVED TO CLOUD" : "SAVED"}</div>}
         </div>
       )}
     </header>
@@ -353,7 +385,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
             {guests.map(g => (
               <div key={g.id} style={{ background:T.bg, border:"1px solid rgba(255,255,255,0.12)", borderRadius:8, padding:"8px 12px", marginBottom:4, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
                 <div>
-                  <div style={{ fontSize:14, color:T.text }}>{g.name}</div>
+                  <div style={{ fontSize:14, color:T.text }}>{g.name}<RsvpTag id={g.id} /></div>
                   <div style={{ fontSize:12, color:T.textMuted, fontFamily:"var(--font-body)", marginTop:2 }}>{items.filter(i=>i.assignedTo===g.id).length} items</div>
                 </div>
                 <button onClick={() => removeGuest(g.id)} aria-label={`Remove ${g.name}`} style={{ background:"none", border:"none", color:"#C2B197", cursor:"pointer", fontSize:18, padding:0 }}>&times;</button>
@@ -364,6 +396,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
                 value={newGuest} onChange={e => setNewGuest(e.target.value)} onKeyDown={e => e.key==="Enter" && addGuest()} />
               <button onClick={addGuest} style={{ ...S.btn, padding:"8px 12px", background:activeCatColor }}>+</button>
             </div>
+            <ExtraReplies />
           </div>
 
           {/* Quick add for non-food */}

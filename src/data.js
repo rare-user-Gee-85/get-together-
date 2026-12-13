@@ -58,8 +58,8 @@ export const VIBES = [
 ];
 
 export const LOCATIONS = [
-  "Backyard","Front Yard","Driveway","Park","Park Pavilion","Community Center",
-  "Church","Rec Center","Clubhouse","Lake or Campground","Someone's Home"
+  "Home","Family House","Backyard","Front Yard","Driveway","Park","Community Center",
+  "Church","Rec Center","Clubhouse","Lake or Campground"
 ];
 
 export const HOLIDAYS = [

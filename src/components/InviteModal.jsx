@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { S, T } from '../styles';
 import { buildRSVPLink, formatTime } from '../data';
+import { guestLink, manageLink } from '../cloud';
 
-export default function InviteModal({ event, guests, items, hosts, pdfDataURL, onClose }) {
+export default function InviteModal({ event, guests, items, hosts, cloud, pdfDataURL, onClose }) {
   const [selectedGuest, setSelectedGuest] = useState("");
   const [listDownloaded, setListDownloaded] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [hostCopied, setHostCopied] = useState(false);
   const modalRef = useRef(null);
 
   // Escape key and focus trap
@@ -50,7 +52,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
     }
 
     if (rsvpLink) {
-      msg += `RSVP here (tap to confirm you're going):\n${rsvpLink}\n\n`;
+      msg += `RSVP here:\n${rsvpLink}\n\n`;
     }
 
     msg += `See you there!`;
@@ -58,7 +60,15 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
   };
 
   const guest = guests.find(g => g.id === selectedGuest);
-  const rsvpLink = guest ? buildRSVPLink({ event, guests, items, hosts }, guest.id) : null;
+  const rsvpLink = cloud
+    ? guestLink(cloud.code, guest?.id)
+    : guest ? buildRSVPLink({ event, guests, items, hosts }, guest.id) : null;
+  const hostLink = cloud ? manageLink(cloud.code, cloud.token) : null;
+  const copyHostLink = () => {
+    navigator.clipboard.writeText(hostLink).catch(() => {});
+    setHostCopied(true);
+    setTimeout(() => setHostCopied(false), 2000);
+  };
   const message = buildMessage(guest?.name || "", rsvpLink);
 
   const copyMessage = () => navigator.clipboard.writeText(message).catch(() => {});
@@ -72,10 +82,6 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
   };
 
   const openSMS = () => window.open(`sms:?body=${encodeURIComponent(message)}`);
-  const openEmail = () => {
-    const subject = encodeURIComponent(`You're invited - ${event.name}`);
-    window.open(`mailto:?subject=${subject}&body=${encodeURIComponent(message)}`);
-  };
 
   const downloadList = () => {
     if (!pdfDataURL) return;
@@ -114,7 +120,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
           <div>
             <label style={S.label}>Select a guest to personalize</label>
             <select value={selectedGuest} onChange={e => setSelectedGuest(e.target.value)} style={{ ...S.input, cursor:"pointer" }}>
-              <option value="">Choose a guest...</option>
+              <option value="">{cloud ? "Everyone (group text)" : "Choose a guest..."}</option>
               {guests.map(g => (
                 <option key={g.id} value={g.id}>{g.isHost ? `Host: ${g.name}` : g.name}</option>
               ))}
@@ -122,13 +128,15 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
           </div>
 
           {/* RSVP Link - shown when guest selected */}
-          {guest && rsvpLink && (
+          {rsvpLink && (
             <div style={{ background:"rgba(46,158,107,0.1)", border:"1px solid rgba(46,158,107,0.3)", borderRadius:10, padding:"16px" }}>
               <div style={{ fontFamily:"var(--font-body)", fontSize:12, letterSpacing:"1.2px", color:"#2E9E6B", marginBottom:8, textTransform:"uppercase" }}>
-                Personal RSVP Link for {guest.name}
+                {guest ? `Personal RSVP Link for ${guest.name}` : "Group RSVP Link"}
               </div>
               <p style={{ fontSize:14, color:T.textMid, marginBottom:12, lineHeight:1.6, fontStyle:"italic" }}>
-                When {guest.name} taps this link, they'll see the event details, their assignments, and a one-tap "I'm Going" button.
+                {guest
+                  ? `When ${guest.name} taps this link, they'll see the event details, their assignments, and can answer in one tap.`
+                  : "Drop this in the family group text. Everyone taps their name and answers. Replies show up on your dashboard."}
               </p>
               <div style={{ background:"rgba(255,255,255,0.07)", borderRadius:6, padding:"10px 12px", fontFamily:"var(--font-body)", fontSize:12, color:T.textMid, wordBreak:"break-all", marginBottom:10 }}>
                 {rsvpLink.length > 80 ? rsvpLink.slice(0, 80) + "..." : rsvpLink}
@@ -151,6 +159,18 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
             </div>
           </div>
 
+          {hostLink && (
+            <div style={{ border:`1px dashed ${T.borderHover}`, borderRadius:10, padding:16 }}>
+              <div style={{ fontSize:12, letterSpacing:"1.2px", color:T.accent, marginBottom:6, textTransform:"uppercase", fontWeight:700 }}>Your host link (keep private)</div>
+              <p style={{ fontSize:14, color:T.textMid, margin:"0 0 10px", lineHeight:1.5 }}>
+                Opens this plan on any phone with full editing. Save it somewhere safe. Don't send it to guests.
+              </p>
+              <button onClick={copyHostLink} style={{ ...S.ghostBtn, width:"100%", padding:"10px", fontSize:14 }}>
+                {hostCopied ? "Host Link Copied!" : "Copy My Host Link"}
+              </button>
+            </div>
+          )}
+
           {/* Cookout list */}
           <div style={{ background:T.accentDim, border:`1px solid ${T.accentBorder}`, borderRadius:10, padding:"16px" }}>
             <div style={{ fontFamily:"var(--font-body)", fontSize:12, letterSpacing:"1.2px", color:T.accent, marginBottom:8, textTransform:"uppercase" }}>
@@ -166,7 +186,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
             </div>
             {listDownloaded && (
               <p style={{ fontSize:12, color:"#2E9E6B", fontFamily:"var(--font-body)", marginTop:8 }}>
-                Saved to Downloads - attach to email or share directly.
+                Saved to Downloads - share it in your group text.
               </p>
             )}
           </div>
@@ -175,18 +195,14 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
           <div>
             <label style={S.label}>Send via</label>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-              {[
-                { label:"Copy Message", fn: copyMessage },
-                { label:"Send via Text Message", fn: openSMS },
-                { label:"Send via Email", fn: openEmail },
-              ].map(({ label, fn }) => (
-                <button key={label} onClick={fn} style={{
-                  ...S.ghostBtn, textAlign:"left", padding:"12px 16px", fontSize:15, color:T.textMid,
-                  display:"flex", alignItems:"center", gap:10,
-                }}>
-                  {label}
-                </button>
-              ))}
+              <button onClick={openSMS} style={{ ...S.btn, padding:"16px", fontSize:17, width:"100%" }}>
+                Send via Text Message
+              </button>
+              <button onClick={copyMessage} style={{
+                ...S.ghostBtn, padding:"12px 16px", fontSize:15, color:T.textMid, width:"100%",
+              }}>
+                Copy Message
+              </button>
             </div>
           </div>
 
