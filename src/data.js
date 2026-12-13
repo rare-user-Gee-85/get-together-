@@ -53,7 +53,7 @@ export const NON_FOOD = {
 };
 
 export const VIBES = [
-  "Backyard Chill","Juneteenth Celebration","Family Reunion",
+  "Backyard Chill","Juneteenth Celebration","Family Reunion","Family Gathering",
   "Block Party","Sunday Cookout","Summer Sendoff","Birthday Cookout","Birthday Party","Homecoming"
 ];
 
