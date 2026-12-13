@@ -5,7 +5,9 @@ import Dashboard from './components/Dashboard';
 import RSVPView from './components/RSVPView';
 import JoinView from './components/JoinView';
 import RulesPage from './components/RulesPage';
-import { createEvent, updateEvent, getEventManage } from './cloud';
+import PrivacyPage from './components/PrivacyPage';
+import { SignInBox, MyEvents } from './components/SignIn';
+import { createEvent, updateEvent, getEventManage, supabase, saveMyEvent } from './cloud';
 
 const STORAGE_KEY = 'get-together-event';
 
@@ -22,6 +24,26 @@ export default function App() {
   const [rsvps, setRsvps] = useState([]);
   const [syncState, setSyncState] = useState('local'); // local | saving | saved | offline
   const saveTimer = useRef(null);
+  const [user, setUser] = useState(null);
+  const [showSignIn, setShowSignIn] = useState(false);
+
+  // Host sign-in state (optional). Picks up the session from an email link too.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setUser(data?.session?.user || null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user || null));
+    return () => sub?.subscription?.unsubscribe();
+  }, []);
+
+  // Signed in with an event open: make sure it's saved to the account.
+  useEffect(() => {
+    const cloud = cookoutData?.cloud;
+    if (user && cloud) saveMyEvent(cloud.code, cloud.token).catch(() => {});
+  }, [user?.id, cookoutData?.cloud?.code]);
+
+  const openEvent = async (code, token) => {
+    const res = await refreshFromCloud(code, token, { replacePlan: true });
+    if (res) setScreen('dashboard');
+  };
 
   const refreshFromCloud = async (code, token, { replacePlan } = {}) => {
     try {
@@ -42,6 +64,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     const page = params.get('page');
     if (page === 'rules') { setScreen('rules'); return; }
+    if (page === 'privacy') { setScreen('privacy'); return; }
     if (params.get('rsvp')) { setScreen('rsvp'); return; }   // older invite links
     if (params.get('e')) { setScreen('join'); return; }
 
@@ -123,10 +146,28 @@ export default function App() {
     <a href="#main-content" className="skip-nav">Skip to main content</a>
   ) : null;
 
+  const signInModal = showSignIn ? (
+    <SignInBox onClose={(ok) => { setShowSignIn(false); if (ok && screen === 'home') setScreen('mine'); }} />
+  ) : null;
+
   if (screen === 'rules') return <RulesPage />;
+  if (screen === 'privacy') return <PrivacyPage />;
+  if (screen === 'mine') return (
+    <MyEvents user={user} currentCode={cookoutData?.cloud?.code}
+      onOpen={openEvent}
+      onNew={() => setScreen('setup')}
+      onBack={() => setScreen(cookoutData ? 'dashboard' : 'home')}
+      onSignedOut={() => setScreen(cookoutData ? 'dashboard' : 'home')} />
+  );
   if (screen === 'rsvp') return <RSVPView />;
   if (screen === 'join') return <JoinView />;
-  if (screen === 'home') return <HomeScreen onStart={() => setScreen('setup')} onRules={() => setScreen('rules')} />;
+  if (screen === 'home') return (
+    <>
+      <HomeScreen onStart={() => setScreen('setup')} onRules={() => setScreen('rules')}
+        user={user} onSignIn={() => setShowSignIn(true)} onMyEvents={() => setScreen('mine')} />
+      {signInModal}
+    </>
+  );
   if (screen === 'setup') return <SetupScreen onComplete={handleSetupComplete} onBack={() => setScreen('home')} />;
   if (screen === 'dashboard' && cookoutData) return (
     <>
@@ -144,7 +185,11 @@ export default function App() {
         syncState={syncState}
         onDataChange={handleDataChange}
         onReset={handleReset}
+        user={user}
+        onSaveWithEmail={() => setShowSignIn(true)}
+        onMyEvents={() => setScreen('mine')}
       />
+      {signInModal}
     </>
   );
   return null;

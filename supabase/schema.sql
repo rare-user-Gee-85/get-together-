@@ -131,3 +131,16 @@ revoke all on function public.create_event(jsonb), public.get_event_manage(text,
 grant execute on function public.create_event(jsonb), public.get_event_manage(text, text),
   public.update_event(text, text, jsonb), public.get_event_public(text),
   public.upsert_rsvp(text, text, text, text, text) to anon, authenticated;
+
+-- ---- Host accounts (added Dec 13, 2026) ----
+-- Signed-in hosts keep a list of their events so they can open them on any phone.
+create table if not exists public.host_events (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  code       text not null references public.events(code) on delete cascade,
+  token      text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, code)
+);
+alter table public.host_events enable row level security;
+-- Functions save_my_event(code, token), list_my_events(), forget_my_event(code)
+-- run as the signed-in user (auth.uid()); see migration "host_accounts" in Supabase.

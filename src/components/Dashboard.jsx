@@ -22,7 +22,7 @@ const Stripes = () => (
 const RSVP_LABEL = { going: "Going", maybe: "Maybe", no: "Can't make it" };
 const RSVP_COLOR = { going: "#2E9E6B", maybe: "#D4A23A", no: "#C2B197" };
 
-export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, guide = {}, onGuideChange, onDataChange, onReset }) {
+export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, guide = {}, onGuideChange, onDataChange, onReset, user, onSaveWithEmail, onMyEvents }) {
   const [guests, setGuests] = useState(initialGuests?.filter(g => !g.isHost) || []);
   const hosts = initialHosts || [];
   const [items, setItems] = useState(initialItems || []);
@@ -231,6 +231,19 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
     )}
   </>);
 
+  // Nudge to save the event to an email (only when it's in the cloud and nobody's signed in).
+  const [hideSave, setHideSave] = useState(false);
+  const SaveBanner = () => (!cloud || user || hideSave) ? null : (
+    <div style={{ display:"flex", alignItems:"center", gap:12, background:T.surface, border:`1px solid ${T.accentBorder}`, borderRadius:12, padding:"12px 14px", margin:"12px 16px 0" }}>
+      <div style={{ flex:1 }}>
+        <div style={{ color:T.text, fontSize:15, fontWeight:700 }}>Don't lose this event</div>
+        <div style={{ color:T.textMuted, fontSize:13 }}>Save it to your email. No password.</div>
+      </div>
+      <button onClick={onSaveWithEmail} style={{ ...S.btn, padding:"10px 14px", fontSize:14 }}>Save</button>
+      <button onClick={() => setHideSave(true)} aria-label="Hide" style={{ background:"none", border:"none", color:T.textMuted, fontSize:22, cursor:"pointer", padding:0 }}>&times;</button>
+    </div>
+  );
+
   // COLOR BLOCK HEADER (shared)
   const ColorBlockHeader = ({ compact }) => (
     <header style={{ background:activeCatColor, position:"relative", overflow:"hidden", padding: compact ? "14px 16px" : "20px 16px", textAlign:"center" }}>
@@ -251,6 +264,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
           </button>
           <button onClick={() => setShowInvite(true)} aria-label="Send invites" title="Send Invites" style={{ background:"rgba(255,255,255,0.2)", border:"none", borderRadius:8, padding:"8px 12px", color:"#fff", fontSize:13, cursor:"pointer", fontFamily:"var(--font-body)" }}>Invite</button>
           <button onClick={() => setShowGuide(true)} aria-label="Open the host guide" title="Host Guide" style={{ background:"#0C0C0C", border:"none", borderRadius:8, padding:"8px 12px", color:"#F5E6D0", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"var(--font-body)" }}>Host Guide</button>
+          {user && <button onClick={onMyEvents} aria-label="My events" title="My Events" style={{ background:"rgba(255,255,255,0.2)", border:"none", borderRadius:8, padding:"8px 12px", color:"#fff", fontSize:13, cursor:"pointer", fontFamily:"var(--font-body)" }}>My Events</button>}
         </div>
       </div>
       {!compact && items.length > 0 && (
@@ -358,6 +372,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
         <ColorBlockHeader compact={false} />
         <TabScroll />
       </div>
+      <SaveBanner />
       <QuickAdd />
       <div id="main-content" style={{ padding:"16px 16px 0" }}>
         <ItemList
@@ -378,6 +393,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
         <ColorBlockHeader compact={false} />
         <TabScroll />
       </div>
+      <SaveBanner />
 
       <div style={{ maxWidth:1080, margin:"0 auto", padding:"20px 16px", display:"grid", gridTemplateColumns:"240px 1fr", gap:24 }}>
         {/* Sidebar */}

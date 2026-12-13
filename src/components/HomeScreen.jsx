@@ -30,7 +30,7 @@ const CheckIcon = () => (
 
 const STEPS = [
   { icon: <AssignIcon />, title: "Assign the food", text: "Pick the meats, sides, drinks and desserts. Give each item a person." },
-  { icon: <InviteIcon />, title: "Invite your people", text: "Send a text or email with each guest's items already filled in." },
+  { icon: <InviteIcon />, title: "Invite your people", text: "Drop one link in the group text. Everyone taps their name and answers." },
   { icon: <CheckIcon />, title: "Check it off", text: "On cookout day, tap items as they arrive and watch the progress bar fill." },
 ];
 
@@ -42,9 +42,9 @@ const SAMPLE = [
   { item: "Ice", who: "Jr", done: false },
 ];
 
-const PILLS = ["Free", "No account needed", "Works on your phone", "Text or email invites"];
+const PILLS = ["Free", "No account needed", "Works on your phone", "One-link text invites"];
 
-export default function HomeScreen({ onStart, onRules }) {
+export default function HomeScreen({ onStart, onRules, user, onSignIn, onMyEvents }) {
   const doneCount = SAMPLE.filter(s => s.done).length;
   const pct = Math.round((doneCount / SAMPLE.length) * 100);
   const wrap = { width: "100%", maxWidth: 760, margin: "0 auto", padding: "0 24px", boxSizing: "border-box" };
@@ -70,6 +70,17 @@ export default function HomeScreen({ onStart, onRules }) {
         <button onClick={onStart} style={{ background: T.accent, color: "#F5E6D0", border: "none", borderRadius: 12, padding: "20px 0", width: "100%", maxWidth: 420, fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, cursor: "pointer", letterSpacing: "1px", textTransform: "uppercase" }}>
           Start planning
         </button>
+        <div style={{ marginTop: 14 }}>
+          {user ? (
+            <button onClick={onMyEvents} style={{ background: "transparent", color: T.text, border: `2px solid ${T.borderHover}`, borderRadius: 12, padding: "14px 0", width: "100%", maxWidth: 420, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+              My Events
+            </button>
+          ) : (
+            <button onClick={onSignIn} style={{ background: "none", border: "none", color: T.textMid, fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer", padding: "6px 0", textDecoration: "underline" }}>
+              Already hosting? Sign in to your events
+            </button>
+          )}
+        </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
           {PILLS.map(t => (
             <span key={t} style={{ border: `1px solid ${T.borderHover}`, borderRadius: 999, padding: "9px 18px", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 15, color: T.text }}>{t}</span>
