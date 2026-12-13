@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { T, S } from '../styles';
+import { formatTime } from '../data';
 
 export default function RSVPView() {
   const [data, setData] = useState(null);
@@ -70,6 +71,7 @@ export default function RSVPView() {
           </h1>
           <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
             {data.event?.date && <span style={{ color:"#F5E6D0", fontSize:16 }}>Date: {formatDate(data.event.date)}</span>}
+            {formatTime(data.event) && <span style={{ color:"#F5E6D0", fontSize:16 }}>Time: {formatTime(data.event)}</span>}
             {data.event?.location && <span style={{ color:"#F5E6D0", fontSize:16 }}>Location: {data.event.location}</span>}
             {data.event?.address && (
               <a href={`https://maps.google.com/?q=${encodeURIComponent(data.event.address)}`} target="_blank" rel="noreferrer"

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FOOD_STRUCTURE, NON_FOOD, CAT_COLORS_LIGHT, CAT_SYMBOLS, uid, buildRSVPLink } from '../data';
+import { FOOD_STRUCTURE, NON_FOOD, CAT_COLORS_LIGHT, CAT_SYMBOLS, uid, buildRSVPLink, formatTime } from '../data';
 import { S, T } from '../styles';
 import AddFoodModal from './AddFoodModal';
 import InviteModal from './InviteModal';
@@ -109,7 +109,7 @@ export default function Dashboard({ event, initialGuests, initialHosts, onDataCh
 .item-name{flex:1;font-size:14px;}.item-tag{font-family:monospace;font-size:10px;padding:3px 8px;border-radius:10px;color:#fff;}
 .footer{margin-top:32px;text-align:center;font-family:monospace;font-size:10px;letter-spacing:3px;color:#bbb;border-top:1px solid rgba(255,255,255,0.2);padding-top:14px;}
 </style></head><body>
-<div class="header"><div class="stripes"></div><div class="meta">GET TOGETHER - COOKOUT COMMAND STATION</div><h1>${event.name}</h1><div class="meta">${[event.date?formatDate(event.date):"",event.location?`Location: ${event.location}`:"",event.address?`Address: ${event.address}`:""].filter(Boolean).join("  -  ")}</div></div>
+<div class="header"><div class="stripes"></div><div class="meta">GET TOGETHER - COOKOUT COMMAND STATION</div><h1>${event.name}</h1><div class="meta">${[event.date?formatDate(event.date):"",formatTime(event),event.location?`Location: ${event.location}`:"",event.address?`Address: ${event.address}`:""].filter(Boolean).join("  -  ")}</div></div>
 <div class="stats"><div class="stat"><div class="stat-num">${allPeople.length}</div><div class="stat-label">Guests</div></div><div class="stat"><div class="stat-num">${items.length}</div><div class="stat-label">Items</div></div><div class="stat"><div class="stat-num">${assignedCount}</div><div class="stat-label">Assigned</div></div><div class="stat"><div class="stat-num">${progress}%</div><div class="stat-label">Ready</div></div></div>
 ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)return "";const color=CAT_COLORS_LIGHT[cat]||"#C84B31";const sym=CAT_SYMBOLS[cat]||"O";return `<div class="cat-header" style="color:${color}"><span class="cat-symbol">${sym}</span><span class="cat-name">${cat}</span></div>${ci.map(item=>{const g=item.assignedTo?getGuest(item.assignedTo):null;return `<div class="item"><div class="check"></div><div class="item-name">${item.name}</div>${g?`<span class="item-tag" style="background:${color}">${g.name}</span>`:""}</div>`;}).join("")}`;}).join("")}
 <div class="footer">MADE WITH GET TOGETHER - COOKOUT COMMAND STATION - RARE UX DESIGN</div>
@@ -202,7 +202,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
         <div>
           <div style={{ fontFamily:"var(--font-body)", fontSize:12, letterSpacing:"1.5px", color:"#F5E6D0", marginBottom:compact?4:6 }}>GET TOGETHER</div>
           <div style={{ fontFamily:"var(--font-body)", color:"#F5E6D0", fontSize: compact?20:24, fontWeight:600 }}>{event.name}</div>
-          {!compact && event.date && <div style={{ color:"#F5E6D0", fontSize:13, fontFamily:"var(--font-body)", marginTop:2 }}>{formatDate(event.date)}{event.location?` - ${event.location}`:""}</div>}
+          {!compact && event.date && <div style={{ color:"#F5E6D0", fontSize:13, fontFamily:"var(--font-body)", marginTop:2 }}>{formatDate(event.date)}{formatTime(event)?` - ${formatTime(event)}`:""}{event.location?` - ${event.location}`:""}</div>}
           {!compact && event.address && <div style={{ color:"#F5E6D0", fontSize:12, fontFamily:"var(--font-body)", marginTop:1 }}>{event.address}</div>}
         </div>
         <div style={{ display:"flex", gap:6, justifyContent:"center", marginTop:compact?4:8 }}>
