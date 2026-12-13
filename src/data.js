@@ -54,7 +54,7 @@ export const NON_FOOD = {
 
 export const VIBES = [
   "Backyard Chill","Juneteenth Celebration","Family Reunion",
-  "Block Party","Sunday Cookout","Summer Sendoff","Birthday Cookout","Homecoming"
+  "Block Party","Sunday Cookout","Summer Sendoff","Birthday Cookout","Birthday Party","Homecoming"
 ];
 
 export const LOCATIONS = [
@@ -76,6 +76,78 @@ export const HOLIDAYS = [
   { group: "December", items: ["Hanukkah","Winter Solstice","Christmas Eve","Christmas Day","Boxing Day","Kwanzaa","New Year's Eve"] },
   { group: "Other", items: ["Other holiday"] },
 ];
+
+// ---- Holiday dates ----
+// Fixed dates are [month, day]. Floating US holidays use [month, weekday, nth]
+// (weekday 0 = Sunday, nth -1 = last). Lunar/religious dates come from a table.
+const FIXED = {
+  "New Year's Day": [1, 1], "Valentine's Day": [2, 14], "St. Patrick's Day": [3, 17],
+  "Earth Day": [4, 22], "Cinco de Mayo": [5, 5], "Juneteenth": [6, 19],
+  "Canada Day": [7, 1], "Independence Day (Fourth of July)": [7, 4], "Bastille Day": [7, 14],
+  "Halloween": [10, 31], "Veterans Day": [11, 11], "Día de los Muertos": [11, 2],
+  "Winter Solstice": [12, 21], "Christmas Eve": [12, 24], "Christmas Day": [12, 25],
+  "Boxing Day": [12, 26], "Kwanzaa": [12, 26], "New Year's Eve": [12, 31],
+};
+const FLOATING = {
+  "Martin Luther King Jr. Day": [1, 1, 3], "Super Bowl Sunday": [2, 0, 2],
+  "Presidents' Day": [2, 1, 3], "Mother's Day": [5, 0, 2], "Memorial Day": [5, 1, -1],
+  "Father's Day": [6, 0, 3], "Labor Day": [9, 1, 1], "Indigenous Peoples' Day": [10, 1, 2],
+  "Thanksgiving": [11, 4, 4],
+};
+const TABLE = {
+  "Lunar New Year": ["2026-02-17", "2027-02-06", "2028-01-26"],
+  "Holi": ["2026-03-04", "2027-03-22", "2028-03-11"],
+  "Nowruz": ["2026-03-20", "2027-03-21", "2028-03-20"],
+  "Eid al-Fitr": ["2026-03-20", "2027-03-10", "2028-02-27"],
+  "Passover": ["2026-04-01", "2027-04-21", "2028-04-10"],
+  "Eid al-Adha": ["2026-05-27", "2027-05-17", "2028-05-05"],
+  "Rosh Hashanah": ["2026-09-12", "2027-10-02", "2028-09-21"],
+  "Yom Kippur": ["2026-09-21", "2027-10-11", "2028-09-30"],
+  "Chuseok": ["2026-09-25", "2027-09-15", "2028-10-03"],
+  "Diwali": ["2026-11-08", "2027-10-29", "2028-10-17"],
+  "Hanukkah": ["2026-12-04", "2027-12-24", "2028-12-12"],
+};
+
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+const easter = (y) => {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+};
+
+const nthWeekday = (y, month, weekday, nth) => {
+  if (nth === -1) {
+    const d = new Date(y, month, 0);
+    d.setDate(d.getDate() - ((d.getDay() - weekday + 7) % 7));
+    return d;
+  }
+  const d = new Date(y, month - 1, 1);
+  d.setDate(1 + ((weekday - d.getDay() + 7) % 7) + 7 * (nth - 1));
+  return d;
+};
+
+const dateInYear = (name, y) => {
+  if (FIXED[name]) return new Date(y, FIXED[name][0] - 1, FIXED[name][1]);
+  if (FLOATING[name]) return nthWeekday(y, ...FLOATING[name]);
+  if (name === "Easter Sunday") return easter(y);
+  if (name === "Mardi Gras") { const d = easter(y); d.setDate(d.getDate() - 47); return d; }
+  if (name === "Grandparents' Day") { const d = nthWeekday(y, 9, 1, 1); d.setDate(d.getDate() + 6); return d; }
+  return null;
+};
+
+// Next date (today or later) a holiday falls on, as YYYY-MM-DD, or "" if it has no set date.
+export const holidayDate = (name, today = new Date()) => {
+  const todayIso = iso(today);
+  if (TABLE[name]) return TABLE[name].find(d => d >= todayIso) || "";
+  const y = today.getFullYear();
+  const d = dateInYear(name, y);
+  if (!d) return "";
+  return iso(d) >= todayIso ? iso(d) : iso(dateInYear(name, y + 1));
+};
 
 export const CAT_COLORS = {
   Meat: "#C84B31", Sides: "#D4813A", Desserts: "#C25B9E",

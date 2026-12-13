@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { VIBES, LOCATIONS, HOLIDAYS, uid } from '../data';
+import { VIBES, LOCATIONS, HOLIDAYS, uid, holidayDate } from '../data';
 import { S, T } from '../styles';
 
 const ARROW = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%23F5E6D0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>\")";
@@ -29,6 +29,7 @@ export default function SetupScreen({ onComplete, onBack }) {
   const [step, setStep] = useState(0);
   const [event, setEvent] = useState({ name: "", date: "", location: "", address: "", theme: "", holiday: "" });
   const [locChoice, setLocChoice] = useState("");
+  const [dateMode, setDateMode] = useState("holiday"); // "holiday" = use the holiday's date, "other" = pick your own
   const [hostMode, setHostMode] = useState("");
   const [guests, setGuests] = useState([]);
   const [newGuest, setNewGuest] = useState("");
@@ -38,6 +39,19 @@ export default function SetupScreen({ onComplete, onBack }) {
 
   const holidayNamesIt = event.holiday && event.holiday !== "Other holiday";
   const eventTitle = event.name.trim() || (holidayNamesIt ? event.holiday : "");
+  const hDate = holidayNamesIt ? holidayDate(event.holiday) : "";
+  const prettyDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  const pickHoliday = (value) => {
+    const d = value && value !== "Other holiday" ? holidayDate(value) : "";
+    setEvent(ev => ({ ...ev, holiday: value, date: d || (dateMode === "holiday" ? "" : ev.date) }));
+    setDateMode(d ? "holiday" : "other");
+  };
+
+  const chooseDateMode = (mode) => {
+    setDateMode(mode);
+    setEvent(ev => ({ ...ev, date: mode === "holiday" ? hDate : "" }));
+  };
 
   const addGuest = () => {
     if (!newGuest.trim()) return;
@@ -76,7 +90,7 @@ export default function SetupScreen({ onComplete, onBack }) {
           <div>
             <label htmlFor="event-holiday" style={S.label}>Holiday {optional}</label>
             <select id="event-holiday" style={selectStyle} value={event.holiday}
-              onChange={e => setEvent(ev => ({ ...ev, holiday: e.target.value }))}>
+              onChange={e => pickHoliday(e.target.value)}>
               <option value="" style={optionStyle}>Not a holiday</option>
               {HOLIDAYS.map(g => (
                 <optgroup key={g.group} label={g.group} style={optionStyle}>
@@ -95,9 +109,34 @@ export default function SetupScreen({ onComplete, onBack }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div>
             <label htmlFor="event-date" style={S.label}>Date *</label>
-            <input id="event-date" type="date" style={S.input} value={event.date}
-              onChange={e => setEvent(ev => ({ ...ev, date: e.target.value }))}
-              aria-required="true" />
+            {hDate && (
+              <div role="group" aria-label="Date choice" style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
+                {[["holiday", event.holiday], ["other", "Other date"]].map(([mode, label]) => {
+                  const on = dateMode === mode;
+                  return (
+                    <button key={mode} type="button" aria-pressed={on} onClick={() => chooseDateMode(mode)}
+                      style={{
+                        background: on ? T.accent : "transparent", color: T.text,
+                        border: `2px solid ${on ? T.accent : T.borderHover}`, borderRadius: 999,
+                        padding: "10px 18px", fontFamily: "var(--font-body)", fontWeight: 700,
+                        fontSize: 15, cursor: "pointer",
+                      }}>{label}</button>
+                  );
+                })}
+              </div>
+            )}
+            {hDate && dateMode === "holiday" ? (
+              <div id="event-date" style={{ ...S.input, display: "flex", alignItems: "center" }} aria-live="polite">
+                {prettyDate(hDate)}
+              </div>
+            ) : (
+              <input id="event-date" type="date" style={{ ...S.input, colorScheme: "dark" }} value={event.date}
+                onChange={e => setEvent(ev => ({ ...ev, date: e.target.value }))}
+                aria-required="true" />
+            )}
+            {holidayNamesIt && !hDate && (
+              <p style={{ color: T.textMuted, fontSize: 14, margin: "10px 0 0" }}>{event.holiday} doesn't have one set date. Pick the day you're celebrating.</p>
+            )}
           </div>
           <div>
             <label htmlFor="event-location" style={S.label}>Location Name</label>
