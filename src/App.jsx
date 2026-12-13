@@ -14,7 +14,7 @@ const saveLocal = (data) => {
 };
 
 // What goes to the cloud: the plan, without local-only fields.
-const cloudPayload = ({ event, hosts, guests, items }) => ({ event, hosts, guests, items });
+const cloudPayload = ({ event, hosts, guests, items, guide }) => ({ event, hosts, guests, items, guide });
 
 export default function App() {
   const [screen, setScreen] = useState('home');
@@ -96,7 +96,7 @@ export default function App() {
 
   const handleDataChange = (updated) => {
     setCookoutData(prev => {
-      const data = { ...prev, ...updated };
+      const data = { ...prev, ...(typeof updated === 'function' ? updated(prev) : updated) };
       saveLocal(data);
       if (data.cloud) {
         clearTimeout(saveTimer.current);
@@ -137,6 +137,8 @@ export default function App() {
         initialHosts={cookoutData.hosts || []}
         initialGuests={cookoutData.guests || []}
         initialItems={cookoutData.items || []}
+        guide={cookoutData.guide || {}}
+        onGuideChange={(patch) => handleDataChange(prev => ({ guide: { ...(prev.guide || {}), ...patch } }))}
         cloud={cookoutData.cloud}
         rsvps={rsvps}
         syncState={syncState}

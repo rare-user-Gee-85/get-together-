@@ -3,6 +3,7 @@ import { FOOD_STRUCTURE, NON_FOOD, CAT_COLORS_LIGHT, CAT_SYMBOLS, uid, buildRSVP
 import { S, T } from '../styles';
 import AddFoodModal from './AddFoodModal';
 import InviteModal from './InviteModal';
+import HostGuide from './HostGuide';
 import ItemList from './ItemList';
 
 const FOOD_TABS = Object.keys(FOOD_STRUCTURE);
@@ -21,7 +22,7 @@ const Stripes = () => (
 const RSVP_LABEL = { going: "Going", maybe: "Maybe", no: "Can't make it" };
 const RSVP_COLOR = { going: "#2E9E6B", maybe: "#D4A23A", no: "#C2B197" };
 
-export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, onDataChange, onReset }) {
+export default function Dashboard({ event, initialGuests, initialHosts, initialItems, cloud, rsvps = [], syncState, guide = {}, onGuideChange, onDataChange, onReset }) {
   const [guests, setGuests] = useState(initialGuests?.filter(g => !g.isHost) || []);
   const hosts = initialHosts || [];
   const [items, setItems] = useState(initialItems || []);
@@ -31,6 +32,9 @@ export default function Dashboard({ event, initialGuests, initialHosts, initialI
   const [showInvite, setShowInvite] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showGuestPanel, setShowGuestPanel] = useState(false);
+  // First visit after setup: open the guide once.
+  const [showGuide, setShowGuide] = useState(() => !guide.seen);
+  useEffect(() => { if (!guide.seen && onGuideChange) onGuideChange({ seen: true }); }, []);
   const [savedFlash, setSavedFlash] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [activeNav, setActiveNav] = useState("list");
@@ -177,6 +181,10 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
   // SHARED MODALS
   const Modals = () => (<>
     {showAddFood && <AddFoodModal onAddMany={addManyItems} onClose={() => setShowAddFood(false)} />}
+    {showGuide && <HostGuide event={event} peopleCount={allPeople.length} guide={guide}
+      onToggle={(patch) => onGuideChange && onGuideChange(patch)}
+      onClose={() => setShowGuide(false)}
+      onOpenInvite={() => { setShowGuide(false); setShowInvite(true); }} />}
     {showInvite && <InviteModal event={event} guests={allPeople} items={items} hosts={hosts} cloud={cloud} pdfDataURL={getPDFDataURL()} onClose={() => setShowInvite(false)} />}
     {showResetConfirm && (
       <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.6)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16 }} onClick={() => setShowResetConfirm(false)}>
@@ -242,6 +250,7 @@ ${ALL_TABS.map(cat=>{const ci=items.filter(i=>i.category===cat);if(!ci.length)re
             {allPeople.length} guests
           </button>
           <button onClick={() => setShowInvite(true)} aria-label="Send invites" title="Send Invites" style={{ background:"rgba(255,255,255,0.2)", border:"none", borderRadius:8, padding:"8px 12px", color:"#fff", fontSize:13, cursor:"pointer", fontFamily:"var(--font-body)" }}>Invite</button>
+          <button onClick={() => setShowGuide(true)} aria-label="Open the host guide" title="Host Guide" style={{ background:"#0C0C0C", border:"none", borderRadius:8, padding:"8px 12px", color:"#F5E6D0", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"var(--font-body)" }}>Host Guide</button>
         </div>
       </div>
       {!compact && items.length > 0 && (

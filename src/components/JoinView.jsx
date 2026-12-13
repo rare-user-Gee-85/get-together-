@@ -10,6 +10,42 @@ const STATUS = [
 ];
 const DONE_TEXT = { going: "You're going! See you there.", maybe: "Got it. Let them know when you're sure.", no: "You'll be missed." };
 
+const TOUR = [
+  { n: "1", title: "Tap your name", text: "Find yourself on the guest list. Not there? Type your name." },
+  { n: "2", title: "Say if you're coming", text: "One tap: Going, Maybe, or Can't make it. The host sees it right away." },
+  { n: "3", title: "Check what you're bringing", text: "If the host gave you something to bring, it shows here. Saying you're going confirms it." },
+];
+
+function GuestTour({ onDone }) {
+  const [i, setI] = useState(0);
+  const step = TOUR[i];
+  const last = i === TOUR.length - 1;
+  return (
+    <div role="dialog" aria-modal="true" aria-label="How this works"
+      style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.82)", zIndex:300, display:"flex", alignItems:"flex-end", justifyContent:"center", padding:16 }}>
+      <div style={{ width:"100%", maxWidth:480, background:T.surface, border:`2px solid ${T.accent}`, borderRadius:20, padding:"26px 22px 20px", fontFamily:"var(--font-body)" }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
+          <span style={{ color:T.accent, fontSize:12, fontWeight:700, letterSpacing:"3px", textTransform:"uppercase" }}>How this works</span>
+          <button onClick={onDone} style={{ background:"none", border:"none", color:T.textMuted, fontSize:15, fontWeight:600, cursor:"pointer", fontFamily:"var(--font-body)" }}>Skip</button>
+        </div>
+        <div style={{ display:"flex", gap:16, alignItems:"flex-start", minHeight:96 }}>
+          <span aria-hidden="true" style={{ width:44, height:44, borderRadius:"50%", background:T.accent, color:"#fff", fontSize:20, fontWeight:900, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{step.n}</span>
+          <div>
+            <h2 style={{ color:T.text, fontSize:24, fontWeight:800, margin:"4px 0 6px" }}>{step.title}</h2>
+            <p style={{ color:T.textMid, fontSize:16, lineHeight:1.5, margin:0 }}>{step.text}</p>
+          </div>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:18 }}>
+          <div style={{ display:"flex", gap:6 }} aria-label={`Step ${i + 1} of ${TOUR.length}`}>
+            {TOUR.map((_, j) => <span key={j} style={{ width: j === i ? 22 : 8, height:8, borderRadius:4, background: j === i ? T.accent : T.borderHover, transition:"width 0.2s" }} />)}
+          </div>
+          <button onClick={() => last ? onDone() : setI(i + 1)} style={{ ...S.btn, padding:"12px 26px" }}>{last ? "Got it" : "Next"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const formatDate = (d) => d
   ? new Date(d + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
   : "";
@@ -27,6 +63,8 @@ export default function JoinView() {
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [showTour, setShowTour] = useState(() => { try { return !localStorage.getItem("gt-tour-seen"); } catch (e) { return false; } });
+  const endTour = () => { setShowTour(false); try { localStorage.setItem("gt-tour-seen", "1"); } catch (e) {} };
 
   const load = async () => {
     try {
@@ -86,6 +124,7 @@ export default function JoinView() {
 
   return (
     <div style={{ minHeight:"100vh", background:T.bg, fontFamily:"var(--font-body)" }}>
+      {showTour && <GuestTour onDone={endTour} />}
       <div style={{ background:"#0C0C0C", borderBottom:`2px solid ${T.accent}`, padding:"32px 24px 28px" }}>
         <div style={{ maxWidth:560, margin:"0 auto" }}>
           <div style={{ color:T.accent, fontSize:12, fontWeight:700, letterSpacing:"3px", textTransform:"uppercase", marginBottom:10 }}>
@@ -146,6 +185,7 @@ export default function JoinView() {
         ) : (
           <div style={{ marginBottom:32 }}>
             <p style={{ ...S.label, marginBottom:12 }}>Are you coming?</p>
+            {mine.length > 0 && <p style={{ color:T.textMid, fontSize:15, margin:"-4px 0 12px" }}>Saying you're going confirms what you're bringing.</p>}
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               {STATUS.map(s => (
                 <button key={s.id} disabled={sending} onClick={() => answer(s.id)}
@@ -162,10 +202,10 @@ export default function JoinView() {
 
         {mine.length > 0 && (
           <div style={{ marginBottom:28 }}>
-            <p style={{ ...S.label, marginBottom:12 }}>You're bringing</p>
+            <p style={{ ...S.label, marginBottom:12 }}>You're bringing{myReply?.status === "going" ? " \u00b7 confirmed" : ""}</p>
             {mine.map(i => (
               <div key={i.id} style={{ background:T.accentDim, border:`1px solid ${T.accentBorder}`, borderRadius:10, padding:"12px 16px", marginBottom:6, display:"flex", justifyContent:"space-between", color:T.text, fontSize:16 }}>
-                <span>{i.name}</span><span style={{ color:T.accent, fontSize:13 }}>{i.category}</span>
+                <span>{myReply?.status === "going" && <span style={{ color:T.green, fontWeight:800, marginRight:8 }}>{"\u2713"}</span>}{i.name}</span><span style={{ color:T.accent, fontSize:13 }}>{i.category}</span>
               </div>
             ))}
           </div>
@@ -190,6 +230,7 @@ export default function JoinView() {
         </div>
 
         <div style={{ textAlign:"center", paddingTop:20, borderTop:`1px solid ${T.border}` }}>
+          <button onClick={() => setShowTour(true)} style={{ display:"block", margin:"0 auto 12px", background:"none", border:"none", color:T.textMuted, fontSize:14, cursor:"pointer", fontFamily:"var(--font-body)", textDecoration:"underline" }}>How this works</button>
           <a href="/?page=rules" style={{ color:T.accent, fontSize:14, letterSpacing:"1.2px", textDecoration:"none" }}>Read the Cookout Rules</a>
         </div>
       </div>
