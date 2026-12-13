@@ -72,10 +72,6 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
   };
 
   const openSMS = () => window.open(`sms:?body=${encodeURIComponent(message)}`);
-  const openEmail = () => {
-    const subject = encodeURIComponent(`You're invited - ${event.name}`);
-    window.open(`mailto:?subject=${subject}&body=${encodeURIComponent(message)}`);
-  };
 
   const downloadList = () => {
     if (!pdfDataURL) return;
@@ -166,7 +162,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
             </div>
             {listDownloaded && (
               <p style={{ fontSize:12, color:"#2E9E6B", fontFamily:"var(--font-body)", marginTop:8 }}>
-                Saved to Downloads - attach to email or share directly.
+                Saved to Downloads - share it in your group text.
               </p>
             )}
           </div>
@@ -175,18 +171,14 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
           <div>
             <label style={S.label}>Send via</label>
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-              {[
-                { label:"Copy Message", fn: copyMessage },
-                { label:"Send via Text Message", fn: openSMS },
-                { label:"Send via Email", fn: openEmail },
-              ].map(({ label, fn }) => (
-                <button key={label} onClick={fn} style={{
-                  ...S.ghostBtn, textAlign:"left", padding:"12px 16px", fontSize:15, color:T.textMid,
-                  display:"flex", alignItems:"center", gap:10,
-                }}>
-                  {label}
-                </button>
-              ))}
+              <button onClick={openSMS} style={{ ...S.btn, padding:"16px", fontSize:17, width:"100%" }}>
+                Send via Text Message
+              </button>
+              <button onClick={copyMessage} style={{
+                ...S.ghostBtn, padding:"12px 16px", fontSize:15, color:T.textMid, width:"100%",
+              }}>
+                Copy Message
+              </button>
             </div>
           </div>
 
