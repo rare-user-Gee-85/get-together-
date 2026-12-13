@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { VIBES, LOCATIONS, HOLIDAYS, uid, holidayDate } from '../data';
+import { VIBES, LOCATIONS, HOLIDAYS, uid, holidayDate, DURATIONS, formatTime } from '../data';
 import { S, T } from '../styles';
 
 const ARROW = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' fill='none' stroke='%23F5E6D0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>\")";
@@ -27,7 +27,7 @@ const HOST_CHOICES = [
 
 export default function SetupScreen({ onComplete, onBack }) {
   const [step, setStep] = useState(0);
-  const [event, setEvent] = useState({ name: "", date: "", location: "", address: "", theme: "", holiday: "" });
+  const [event, setEvent] = useState({ name: "", date: "", location: "", address: "", theme: "", holiday: "", startTime: "", duration: "" });
   const [locChoice, setLocChoice] = useState("");
   const [dateMode, setDateMode] = useState("holiday"); // "holiday" = use the holiday's date, "other" = pick your own
   const [hostMode, setHostMode] = useState("");
@@ -137,6 +137,38 @@ export default function SetupScreen({ onComplete, onBack }) {
             {holidayNamesIt && !hDate && (
               <p style={{ color: T.textMuted, fontSize: 14, margin: "10px 0 0" }}>{event.holiday} doesn't have one set date. Pick the day you're celebrating.</p>
             )}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 14 }}>
+            <div>
+              <label htmlFor="event-start" style={S.label}>Start Time {optional}</label>
+              {event.duration === "allday" ? (
+                <div style={{ ...S.input, color: T.textMuted, display: "flex", alignItems: "center" }}>All day</div>
+              ) : (
+                <input id="event-start" type="time" style={{ ...S.input, colorScheme: "dark" }} value={event.startTime}
+                  onChange={e => setEvent(ev => ({ ...ev, startTime: e.target.value }))} />
+              )}
+            </div>
+            <div>
+              <span id="duration-label" style={S.label}>How Long? {optional}</span>
+              <div role="group" aria-labelledby="duration-label" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {DURATIONS.map(d => {
+                  const on = event.duration === d.id;
+                  return (
+                    <button key={d.id} type="button" aria-pressed={on}
+                      onClick={() => setEvent(ev => ({ ...ev, duration: on ? "" : d.id }))}
+                      style={{
+                        background: on ? T.accent : "transparent", color: T.text,
+                        border: `2px solid ${on ? T.accent : T.borderHover}`, borderRadius: 999,
+                        padding: "10px 16px", fontFamily: "var(--font-body)", fontWeight: 700,
+                        fontSize: 15, cursor: "pointer",
+                      }}>{d.label}</button>
+                  );
+                })}
+              </div>
+              {event.startTime && event.duration && event.duration !== "allday" && (
+                <p style={{ color: T.textMid, fontSize: 15, fontWeight: 600, margin: "12px 0 0" }}>{formatTime(event)}</p>
+              )}
+            </div>
           </div>
           <div>
             <label htmlFor="event-location" style={S.label}>Location Name</label>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { S, T } from '../styles';
-import { buildRSVPLink } from '../data';
+import { buildRSVPLink, formatTime } from '../data';
 
 export default function InviteModal({ event, guests, items, hosts, pdfDataURL, onClose }) {
   const [selectedGuest, setSelectedGuest] = useState("");
@@ -36,6 +36,7 @@ export default function InviteModal({ event, guests, items, hosts, pdfDataURL, o
     if (event.theme) msg += `Vibe: ${event.theme}\n`;
     if (event.holiday) msg += `Holiday: ${event.holiday}\n`;
     msg += `Date: ${formatDate(event.date)}\n`;
+    if (formatTime(event)) msg += `Time: ${formatTime(event)}\n`;
     if (event.location) msg += `Location: ${event.location}\n`;
     if (event.address) msg += `Address: ${event.address}\n`;
     msg += `\n`;

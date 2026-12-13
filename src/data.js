@@ -149,6 +149,26 @@ export const holidayDate = (name, today = new Date()) => {
   return iso(d) >= todayIso ? iso(d) : iso(dateInYear(name, y + 1));
 };
 
+// ---- Event time ----
+export const DURATIONS = [
+  { id: "2", label: "2 hrs" }, { id: "3", label: "3 hrs" }, { id: "4", label: "4 hrs" },
+  { id: "6", label: "6 hrs" }, { id: "allday", label: "All day" },
+];
+
+const clock = (mins) => {
+  const m = ((mins % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
+  return `${h % 12 || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
+// "2:00 PM - 8:00 PM", "Starts 2:00 PM", "All day", "4 hrs", or "" when nothing is set.
+export const formatTime = (event = {}) => {
+  const { startTime, duration } = event;
+  if (duration === "allday") return "All day";
+  if (!startTime) return duration ? `${duration} hrs` : "";
+  const [h, m] = startTime.split(":").map(Number), start = h * 60 + m;
+  return duration ? `${clock(start)} - ${clock(start + Number(duration) * 60)}` : `Starts ${clock(start)}`;
+};
+
 export const CAT_COLORS = {
   Meat: "#C84B31", Sides: "#D4813A", Desserts: "#C25B9E",
   Bread: "#B8860B", Condiments: "#7A9E3A", Drinks: "#3A7DC9",
